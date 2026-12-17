@@ -38,20 +38,31 @@
 
 ## Стек
 
-- Разное
+- Бекенд: Node.js, TypeScript, Fastify
+- Фронтенд: React, Vite, Mantine
+- Тесты: Vitest
+- Линтер: oxlint
+- Окружение и задачи: mise
+- CI: GitHub Actions
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Нужен [mise](https://mise.jdx.dev/): он установит нужную версию Node.js.
 
 ```bash
 git clone https://github.com/Durotan312/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise install
+mise run install
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+mise run dev:backend   # API на http://localhost:3000
+mise run dev:frontend  # интерфейс на http://localhost:5173
+mise run check         # линтер, проверка типов и тесты
+```
 
 ---
 
