@@ -33,6 +33,10 @@ run = "npm run typecheck"
 description = "Тесты (Vitest)"
 run = "npm run test"
 
+[tasks."test:e2e"]
+description = "Браузерный сценарий Playwright с настоящим сервером"
+run = "npm run test:e2e"
+
 [tasks.check]
-description = "Все проверки: генерация без расхождений, линтер, типы, тесты"
+description = "Все проверки: генерация без расхождений, линтер, типы, тесты, браузерный сценарий"
 run = "npm run check"

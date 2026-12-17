@@ -1,4 +1,4 @@
-import { Button, Group, ScrollArea, Stack, Text } from '@mantine/core'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import type { Slot } from '../api/generated'
 import { formatDay, formatTime, OWNER_TIME_ZONE_LABEL } from '../lib/time.ts'
 
@@ -16,8 +16,7 @@ export function SlotPicker({ days, slotsByDay, selectedDay, onSelectDay, selecte
 
   return (
     <Stack gap="md">
-      <ScrollArea type="auto" offsetScrollbars>
-        <Group gap="xs" wrap="nowrap" role="group" aria-label="Дни окна записи">
+      <Group gap="xs" role="group" aria-label="Дни окна записи">
           {days.map((day) => {
             const hasSlots = (slotsByDay.get(day)?.length ?? 0) > 0
 
@@ -28,14 +27,12 @@ export function SlotPicker({ days, slotsByDay, selectedDay, onSelectDay, selecte
                 c={hasSlots || day === selectedDay ? undefined : 'dimmed'}
                 aria-pressed={day === selectedDay}
                 onClick={() => onSelectDay(day)}
-                style={{ flexShrink: 0 }}
               >
                 {formatDay(day)}
               </Button>
             )
           })}
-        </Group>
-      </ScrollArea>
+      </Group>
 
       <Text size="sm" c="dimmed">
         Время указано по часам владельца ({OWNER_TIME_ZONE_LABEL}).

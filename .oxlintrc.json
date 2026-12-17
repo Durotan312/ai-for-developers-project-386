@@ -16,6 +16,7 @@
   },
   "ignorePatterns": [
     "frontend/src/api/generated",
-    "**/dist"
+    "**/dist",
+    "e2e/test-results"
   ]
 }

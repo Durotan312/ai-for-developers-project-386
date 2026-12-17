@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { Booking } from './domain/model.js'
 import { isWindowSlotStart, listWindowSlots } from './domain/time.js'
@@ -12,6 +13,8 @@ export interface AppOptions {
   store?: MemoryStore
   /** Текущее время. Тесты подставляют своё, чтобы окно записи не зависело от системных часов. */
   now?: () => Date
+  /** Директория с собранным интерфейсом. Если задана, сервер отдаёт его вместе с API. */
+  staticDir?: string
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
@@ -32,6 +35,21 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
 
     app.log.error(error)
     return reply.status(500).send({ code: 'internal_error', message: 'Внутренняя ошибка сервера.' })
+  })
+
+  if (options.staticDir) {
+    app.register(fastifyStatic, { root: options.staticDir })
+  }
+
+  app.setNotFoundHandler((request, reply) => {
+    const isApi = request.url === '/api' || request.url.startsWith('/api/')
+
+    if (!isApi && options.staticDir && request.method === 'GET') {
+      // Маршруты интерфейса живут на клиенте: прямые ссылки вроде /book отдаём как index.html.
+      return reply.sendFile('index.html')
+    }
+
+    return reply.status(404).send({ code: 'not_found', message: 'Такого адреса нет.' })
   })
 
   app.get('/api/health', async () => ({ status: 'ok' }))
