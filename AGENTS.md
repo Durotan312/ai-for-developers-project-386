@@ -31,6 +31,7 @@
 - Перед коммитом `mise run check` должен проходить.
 - Сообщения коммитов по Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`.
 - Коммит реализации ссылается на тикет, который он закрывает: `feat: запись на свободный слот (#15)`.
+- Версию в `package.json`, `.release-please-manifest.json` и `CHANGELOG.md` ведёт release-please по Conventional Commits. Руками их не править.
 - Design First: сначала правка `api/main.tsp`, затем `mise run generate`, затем код сервера и интерфейса.
 - `api/openapi/` и `frontend/src/api/generated/` генерируются. Руками их не править.
 - Интерфейс обращается к API только через сгенерированный SDK, без своих вызовов `fetch`.
