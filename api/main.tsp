@@ -34,11 +34,51 @@ model Slot {
   endAt: utcDateTime;
 }
 
+@doc("Запись: занятый гостем слот конкретного типа встречи.")
+model Booking {
+  @format("uuid")
+  id: string;
+
+  eventTypeId: string;
+
+  @doc("Название типа встречи на момент записи.")
+  eventTypeTitle: string;
+
+  startAt: utcDateTime;
+  endAt: utcDateTime;
+
+  @minLength(1)
+  @maxLength(100)
+  guestName: string;
+
+  @format("email")
+  guestEmail: string;
+
+  createdAt: utcDateTime;
+}
+
+@doc("Данные гостя для создания записи. Конец записи сервер считает по длительности типа встречи.")
+model CreateBookingRequest {
+  eventTypeId: string;
+
+  @doc("Начало слота.")
+  startAt: utcDateTime;
+
+  @minLength(1)
+  @maxLength(100)
+  guestName: string;
+
+  @format("email")
+  guestEmail: string;
+}
+
 @doc("Машинный код ошибки.")
 enum ErrorCode {
   validation_error,
   event_type_exists,
   event_type_not_found,
+  slot_taken,
+  slot_unavailable,
 }
 
 @doc("Единый формат ошибки API.")
@@ -73,6 +113,20 @@ model EventTypeNotFound {
   @body body: ApiError;
 }
 
+@error
+@doc("Время пересекается с существующей записью.")
+model SlotTaken {
+  @statusCode statusCode: 409;
+  @body body: ApiError;
+}
+
+@error
+@doc("Время не является слотом: вне окна записи, вне рабочих часов, не на сетке стартов или уже прошло.")
+model SlotUnavailable {
+  @statusCode statusCode: 422;
+  @body body: ApiError;
+}
+
 @route("/api/event-types")
 @tag("Типы встреч")
 interface EventTypes {
@@ -100,4 +154,16 @@ interface EventTypes {
   @get
   @route("{id}/slots")
   slots(@path id: string): Slot[] | EventTypeNotFound;
+}
+
+@route("/api/bookings")
+@tag("Записи")
+interface Bookings {
+  @doc("Гость создаёт запись на свободный слот.")
+  @operationId("createBooking")
+  @post
+  create(@body body: CreateBookingRequest): {
+    @statusCode statusCode: 201;
+    @body body: Booking;
+  } | ValidationFailed | EventTypeNotFound | SlotTaken | SlotUnavailable;
 }

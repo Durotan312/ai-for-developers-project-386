@@ -12,3 +12,12 @@ export interface Interval {
 }
 
 export type Slot = Interval
+
+export interface Booking extends Interval {
+  id: string
+  eventTypeId: string
+  eventTypeTitle: string
+  guestName: string
+  guestEmail: string
+  createdAt: Date
+}

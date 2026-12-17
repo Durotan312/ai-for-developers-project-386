@@ -2,6 +2,8 @@ export type ErrorCode =
   | 'validation_error'
   | 'event_type_exists'
   | 'event_type_not_found'
+  | 'slot_taken'
+  | 'slot_unavailable'
 
 export interface ApiErrorBody {
   code: ErrorCode

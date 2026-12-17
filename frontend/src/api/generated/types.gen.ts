@@ -22,9 +22,39 @@ export type ApiError = {
 };
 
 /**
+ * Запись: занятый гостем слот конкретного типа встречи.
+ */
+export type Booking = {
+    id: string;
+    eventTypeId: string;
+    /**
+     * Название типа встречи на момент записи.
+     */
+    eventTypeTitle: string;
+    startAt: string;
+    endAt: string;
+    guestName: string;
+    guestEmail: string;
+    createdAt: string;
+};
+
+/**
+ * Данные гостя для создания записи. Конец записи сервер считает по длительности типа встречи.
+ */
+export type CreateBookingRequest = {
+    eventTypeId: string;
+    /**
+     * Начало слота.
+     */
+    startAt: string;
+    guestName: string;
+    guestEmail: string;
+};
+
+/**
  * Машинный код ошибки.
  */
-export type ErrorCode = 'validation_error' | 'event_type_exists' | 'event_type_not_found';
+export type ErrorCode = 'validation_error' | 'event_type_exists' | 'event_type_not_found' | 'slot_taken' | 'slot_unavailable';
 
 /**
  * Тип встречи: вид звонка, который предлагает владелец.
@@ -49,6 +79,43 @@ export type Slot = {
     startAt: string;
     endAt: string;
 };
+
+export type CreateBookingData = {
+    body: CreateBookingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * Данные запроса не прошли проверку.
+     */
+    400: ApiError;
+    /**
+     * Типа встречи с таким идентификатором нет.
+     */
+    404: ApiError;
+    /**
+     * Время пересекается с существующей записью.
+     */
+    409: ApiError;
+    /**
+     * Время не является слотом: вне окна записи, вне рабочих часов, не на сетке стартов или уже прошло.
+     */
+    422: ApiError;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: Booking;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
 
 export type ListEventTypesData = {
     body?: never;

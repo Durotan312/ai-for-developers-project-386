@@ -1,4 +1,5 @@
-import type { EventType } from './domain/model.js'
+import type { Booking, EventType, Interval } from './domain/model.js'
+import { overlaps } from './domain/time.js'
 
 export const defaultEventTypes: EventType[] = [
   {
@@ -18,6 +19,7 @@ export const defaultEventTypes: EventType[] = [
 /** Хранилище в памяти процесса: перезапуск сбрасывает данные. */
 export class MemoryStore {
   private readonly eventTypes = new Map<string, EventType>()
+  private readonly bookings: Booking[] = []
 
   constructor(initialEventTypes: EventType[] = []) {
     for (const eventType of initialEventTypes) {
@@ -40,6 +42,25 @@ export class MemoryStore {
     }
 
     this.eventTypes.set(eventType.id, eventType)
+    return true
+  }
+
+  /** Свободен ли интервал: не пересекается ни с одной записью любого типа встречи. */
+  isFree(interval: Interval): boolean {
+    return !this.bookings.some((booking) => overlaps(booking, interval))
+  }
+
+  /**
+   * Сохраняет запись, если её время свободно. Возвращает false при пересечении.
+   * Проверка и сохранение идут одним синхронным шагом, поэтому из двух одновременных
+   * запросов на пересекающееся время проходит ровно один.
+   */
+  addBooking(booking: Booking): boolean {
+    if (!this.isFree(booking)) {
+      return false
+    }
+
+    this.bookings.push(booking)
     return true
   }
 }

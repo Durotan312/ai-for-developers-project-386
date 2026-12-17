@@ -4,7 +4,52 @@ info:
   version: 1.0.0
 tags:
   - name: Типы встреч
+  - name: Записи
 paths:
+  /api/bookings:
+    post:
+      operationId: createBooking
+      description: Гость создаёт запись на свободный слот.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Данные запроса не прошли проверку.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Типа встречи с таким идентификатором нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Время пересекается с существующей записью.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: 'Время не является слотом: вне окна записи, вне рабочих часов, не на сетке стартов или уже прошло.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      tags:
+        - Записи
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
   /api/event-types:
     get:
       operationId: listEventTypes
@@ -123,12 +168,73 @@ components:
             type: string
           description: 'Ошибки по полям запроса: имя поля и текст ошибки.'
       description: Единый формат ошибки API.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - eventTypeTitle
+        - startAt
+        - endAt
+        - guestName
+        - guestEmail
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventTypeId:
+          type: string
+        eventTypeTitle:
+          type: string
+          description: Название типа встречи на момент записи.
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        guestEmail:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+      description: 'Запись: занятый гостем слот конкретного типа встречи.'
+    CreateBookingRequest:
+      type: object
+      required:
+        - eventTypeId
+        - startAt
+        - guestName
+        - guestEmail
+      properties:
+        eventTypeId:
+          type: string
+        startAt:
+          type: string
+          format: date-time
+          description: Начало слота.
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        guestEmail:
+          type: string
+          format: email
+      description: Данные гостя для создания записи. Конец записи сервер считает по длительности типа встречи.
     ErrorCode:
       type: string
       enum:
         - validation_error
         - event_type_exists
         - event_type_not_found
+        - slot_taken
+        - slot_unavailable
       description: Машинный код ошибки.
     EventType:
       type: object

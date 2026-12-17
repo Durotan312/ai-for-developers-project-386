@@ -100,4 +100,79 @@ describe('страница записи: выбор слота', () => {
 
     expect(await screen.findByText('Такого типа встречи нет')).toBeInTheDocument()
   })
+
+  describe('создание записи', () => {
+    async function chooseSlotAndFill(user: ReturnType<typeof userEvent.setup>) {
+      renderApp('/book/intro')
+      await user.click(await screen.findByRole('button', { name: '09:30' }))
+      const form = screen.getByRole('form', { name: 'Данные для записи' })
+      await user.type(within(form).getByLabelText(/Имя/), 'Айгерим')
+      await user.type(within(form).getByLabelText(/Email/), 'guest@example.com')
+      return form
+    }
+
+    it('записывает гостя на выбранный слот и показывает подтверждение', async () => {
+      const user = userEvent.setup()
+      const chosen = slot('2026-12-17', '09:30', '10:00')
+      mockedApi.createBooking.mockResolvedValue(
+        ok({
+          id: '0b0f5c3e-8f0a-4e0e-9d55-2f7d1d1f3a10',
+          eventTypeId: 'intro',
+          eventTypeTitle: 'Знакомство',
+          ...chosen,
+          guestName: 'Айгерим',
+          guestEmail: 'guest@example.com',
+          createdAt: '2026-12-17T02:00:00.000Z',
+        }),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      expect(mockedApi.createBooking).toHaveBeenCalledWith({
+        body: { eventTypeId: 'intro', startAt: chosen.startAt, guestName: 'Айгерим', guestEmail: 'guest@example.com' },
+      })
+      const confirmation = await screen.findByRole('status')
+      expect(confirmation).toHaveTextContent('Вы записаны')
+      expect(confirmation).toHaveTextContent('Знакомство')
+      expect(confirmation).toHaveTextContent('чт, 17 декабря, 09:30–10:00')
+      expect(screen.queryByRole('form', { name: 'Данные для записи' })).not.toBeInTheDocument()
+    })
+
+    it('при конфликте показывает сообщение и обновляет список слотов', async () => {
+      const user = userEvent.setup()
+      mockedApi.createBooking.mockResolvedValue(
+        fail({ code: 'slot_taken' as const, message: 'Это время уже занято. Выберите другой слот.' }, 409),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      mockedApi.listSlots.mockResolvedValue(ok([slot('2026-12-17', '09:00', '09:30')]))
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Это время только что заняли. Выберите другой слот.')
+      const slots = within(screen.getByRole('group', { name: 'Свободные слоты' })).getAllByRole('button')
+      expect(slots.map((button) => button.textContent)).toEqual(['09:00'])
+      expect(screen.queryByRole('form', { name: 'Данные для записи' })).not.toBeInTheDocument()
+    })
+
+    it('показывает ошибки рядом с полями', async () => {
+      const user = userEvent.setup()
+      mockedApi.createBooking.mockResolvedValue(
+        fail(
+          {
+            code: 'validation_error' as const,
+            message: 'Проверьте данные запроса.',
+            fields: { guestEmail: 'Укажите корректный email.' },
+          },
+          400,
+        ),
+      )
+
+      const form = await chooseSlotAndFill(user)
+      await user.click(within(form).getByRole('button', { name: 'Записаться на 09:30' }))
+
+      expect(await within(form).findByText('Укажите корректный email.')).toBeInTheDocument()
+      expect(within(form).getByLabelText(/Имя/)).toHaveValue('Айгерим')
+    })
+  })
 })

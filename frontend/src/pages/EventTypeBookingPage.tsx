@@ -1,10 +1,11 @@
 import { Alert, Anchor, Badge, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { type EventType, getEventType, listSlots, type Slot } from '../api/generated'
+import { type Booking, type EventType, getEventType, listSlots, type Slot } from '../api/generated'
+import { BookingForm } from '../components/BookingForm.tsx'
 import { SlotPicker } from '../components/SlotPicker.tsx'
 import { formatDuration } from '../lib/format.ts'
-import { dayKey, formatTime, windowDays } from '../lib/time.ts'
+import { dayKey, formatDay, formatTime, OWNER_TIME_ZONE_LABEL, windowDays } from '../lib/time.ts'
 
 type PageState =
   | { status: 'loading' }
@@ -28,6 +29,8 @@ export function EventTypeBookingPage() {
   const [state, setState] = useState<PageState>({ status: 'loading' })
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null)
+  const [booking, setBooking] = useState<Booking | null>(null)
+  const [slotNotice, setSlotNotice] = useState<string | null>(null)
   const [days] = useState(() => windowDays(new Date()))
 
   const load = useCallback(async (): Promise<PageState> => {
@@ -61,6 +64,12 @@ export function EventTypeBookingPage() {
     }
   }, [load])
 
+  async function handleSlotLost(message: string) {
+    setSlotNotice(message)
+    setSelectedSlot(null)
+    setState(await load())
+  }
+
   const slotsByDay = useMemo(() => groupByDay(state.status === 'ready' ? state.slots : []), [state])
   const firstDayWithSlots = days.find((day) => slotsByDay.has(day)) ?? days[0]
   const day = selectedDay ?? firstDayWithSlots
@@ -84,7 +93,22 @@ export function EventTypeBookingPage() {
           </Alert>
         )}
 
-        {state.status === 'ready' && (
+        {state.status === 'ready' && booking && (
+          <Alert color="green" title="Вы записаны" role="status">
+            <Stack gap={4}>
+              <Text>{booking.eventTypeTitle}</Text>
+              <Text>
+                {formatDay(dayKey(booking.startAt))}, {formatTime(booking.startAt)}–{formatTime(booking.endAt)} (
+                {OWNER_TIME_ZONE_LABEL})
+              </Text>
+              <Text size="sm" c="dimmed">
+                Запись оформлена на {booking.guestName}, {booking.guestEmail}.
+              </Text>
+            </Stack>
+          </Alert>
+        )}
+
+        {state.status === 'ready' && !booking && (
           <>
             <Stack gap={4}>
               <Group gap="sm">
@@ -102,6 +126,12 @@ export function EventTypeBookingPage() {
               Выберите день и время
             </Title>
 
+            {slotNotice && (
+              <Alert color="yellow" role="alert">
+                {slotNotice}
+              </Alert>
+            )}
+
             <SlotPicker
               days={days}
               slotsByDay={slotsByDay}
@@ -111,13 +141,26 @@ export function EventTypeBookingPage() {
                 setSelectedSlot(null)
               }}
               selectedSlot={selectedSlot}
-              onSelectSlot={setSelectedSlot}
+              onSelectSlot={(slot) => {
+                setSelectedSlot(slot)
+                setSlotNotice(null)
+              }}
             />
 
             {selectedSlot && (
-              <Text>
-                Выбрано время: {formatTime(selectedSlot.startAt)}–{formatTime(selectedSlot.endAt)}.
-              </Text>
+              <Stack gap="sm">
+                <Text>
+                  Выбрано время: {formatDay(dayKey(selectedSlot.startAt))}, {formatTime(selectedSlot.startAt)}–
+                  {formatTime(selectedSlot.endAt)}.
+                </Text>
+                <BookingForm
+                  key={selectedSlot.startAt}
+                  eventType={state.eventType}
+                  slot={selectedSlot}
+                  onBooked={setBooking}
+                  onSlotLost={handleSlotLost}
+                />
+              </Stack>
             )}
           </>
         )}

@@ -50,3 +50,45 @@ export function parseEventType(body: unknown): EventType {
 
   return { id, title, description, durationMinutes: duration as number }
 }
+
+export interface BookingInput {
+  eventTypeId: string
+  startAt: Date
+  guestName: string
+  guestEmail: string
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+/** Проверяет тело создания записи и возвращает очищенные данные или бросает ошибку 400. */
+export function parseBookingInput(body: unknown): BookingInput {
+  const input = asRecord(body)
+  const fields: Record<string, string> = {}
+
+  const eventTypeId = typeof input.eventTypeId === 'string' ? input.eventTypeId.trim() : ''
+  if (eventTypeId.length === 0) {
+    fields.eventTypeId = 'Укажите тип встречи.'
+  }
+
+  const startAt = typeof input.startAt === 'string' && ISO_DATE_TIME.test(input.startAt) ? new Date(input.startAt) : null
+  if (!startAt || Number.isNaN(startAt.getTime())) {
+    fields.startAt = 'Укажите начало слота в формате ISO 8601 с часовым поясом.'
+  }
+
+  const guestName = typeof input.guestName === 'string' ? input.guestName.trim() : ''
+  if (guestName.length < 1 || guestName.length > 100) {
+    fields.guestName = 'Укажите имя, не длиннее 100 символов.'
+  }
+
+  const guestEmail = typeof input.guestEmail === 'string' ? input.guestEmail.trim() : ''
+  if (guestEmail.length > 254 || !EMAIL.test(guestEmail)) {
+    fields.guestEmail = 'Укажите корректный email.'
+  }
+
+  if (Object.keys(fields).length > 0) {
+    throw validationError(fields)
+  }
+
+  return { eventTypeId, startAt: startAt as Date, guestName, guestEmail }
+}

@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import Fastify, { type FastifyInstance } from 'fastify'
-import { listWindowSlots } from './domain/time.js'
+import type { Booking } from './domain/model.js'
+import { isWindowSlotStart, listWindowSlots } from './domain/time.js'
 import { ApiError, validationError } from './errors.js'
 import { defaultEventTypes, MemoryStore } from './store.js'
-import { parseEventType } from './validation.js'
+import { parseBookingInput, parseEventType } from './validation.js'
 
 export interface AppOptions {
   /** Создавать типы встреч по умолчанию. В тестах хранилище пустое. */
@@ -55,7 +57,34 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.get<{ Params: { id: string } }>('/api/event-types/:id/slots', async (request) => {
     const eventType = requireEventType(store, request.params.id)
 
-    return listWindowSlots(eventType.durationMinutes, now())
+    return listWindowSlots(eventType.durationMinutes, now()).filter((slot) => store.isFree(slot))
+  })
+
+  app.post('/api/bookings', async (request, reply) => {
+    const input = parseBookingInput(request.body)
+    const eventType = requireEventType(store, input.eventTypeId)
+    const current = now()
+
+    if (!isWindowSlotStart(input.startAt, eventType.durationMinutes, current)) {
+      throw new ApiError(422, 'slot_unavailable', 'На это время записаться нельзя. Выберите слот из списка.')
+    }
+
+    const booking: Booking = {
+      id: randomUUID(),
+      eventTypeId: eventType.id,
+      eventTypeTitle: eventType.title,
+      startAt: input.startAt,
+      endAt: new Date(input.startAt.getTime() + eventType.durationMinutes * 60_000),
+      guestName: input.guestName,
+      guestEmail: input.guestEmail,
+      createdAt: current,
+    }
+
+    if (!store.addBooking(booking)) {
+      throw new ApiError(409, 'slot_taken', 'Это время уже занято. Выберите другой слот.')
+    }
+
+    return reply.status(201).send(booking)
   })
 
   return app
