@@ -5,7 +5,7 @@
 ## Устройство
 
 - `backend/` — API на Fastify и TypeScript. Приложение собирается в `src/app.ts`, запуск сервера в `src/server.ts`, тесты в `test/`.
-- `frontend/` — интерфейс на React, Vite и Mantine. Запросы на `/api` в режиме разработки проксируются на бекенд.
+- `frontend/` — интерфейс на React, Vite и Mantine. Страницы в `src/pages/`, тесты лежат рядом с кодом (`*.test.tsx`). Запросы на `/api` в режиме разработки проксируются на бекенд.
 - Корень — npm workspaces, версии инструментов и задачи в `mise.toml`.
 
 ## Команды
@@ -26,6 +26,7 @@
 - Сообщения коммитов по Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`.
 - Не менять `.github/workflows/hexlet-check.yml`: это проверка Хекслета.
 - Все пути API начинаются с `/api`.
+- Термины в коде, тестах и интерфейсе берутся из `GLOSSARY.md`. Принятые решения лежат в `docs/adr/`.
 
 ## Agent skills
 
