@@ -1,5 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify'
+import { ApiError, validationError } from './errors.js'
 import { defaultEventTypes, MemoryStore } from './store.js'
+import { parseEventType } from './validation.js'
 
 export interface AppOptions {
   /** Создавать типы встреч по умолчанию. В тестах хранилище пустое. */
@@ -11,9 +13,50 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test' })
   const store = options.store ?? new MemoryStore(options.seed ? defaultEventTypes : [])
 
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof ApiError) {
+      return reply.status(error.statusCode).send(error.toBody())
+    }
+
+    const statusCode = (error as { statusCode?: number }).statusCode
+    if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
+      // Невалидный JSON, неверный Content-Type и подобное: отвечаем в формате контракта.
+      return reply.status(400).send(validationError({ body: 'Тело запроса должно быть корректным JSON.' }).toBody())
+    }
+
+    app.log.error(error)
+    return reply.status(500).send({ code: 'internal_error', message: 'Внутренняя ошибка сервера.' })
+  })
+
   app.get('/api/health', async () => ({ status: 'ok' }))
 
   app.get('/api/event-types', async () => store.listEventTypes())
 
+  app.post('/api/event-types', async (request, reply) => {
+    const eventType = parseEventType(request.body)
+
+    if (!store.addEventType(eventType)) {
+      throw new ApiError(409, 'event_type_exists', 'Тип встречи с таким идентификатором уже есть.', {
+        id: 'Этот идентификатор уже занят.',
+      })
+    }
+
+    return reply.status(201).send(eventType)
+  })
+
+  app.get<{ Params: { id: string } }>('/api/event-types/:id', async (request) => {
+    return requireEventType(store, request.params.id)
+  })
+
   return app
+}
+
+function requireEventType(store: MemoryStore, id: string) {
+  const eventType = store.getEventType(id)
+
+  if (!eventType) {
+    throw new ApiError(404, 'event_type_not_found', 'Такого типа встречи нет.')
+  }
+
+  return eventType
 }

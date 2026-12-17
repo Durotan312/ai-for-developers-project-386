@@ -1,15 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '../api/generated'
+import { ok } from '../test/api.ts'
 import { renderApp } from '../test/render.tsx'
 
 vi.mock('../api/generated')
 
 const mockedApi = vi.mocked(api)
-
-function ok<T>(data: T) {
-  return { data, error: undefined, request: new Request('http://localhost'), response: new Response() }
-}
 
 describe('страница записи', () => {
   beforeEach(() => {

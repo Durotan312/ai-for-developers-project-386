@@ -2,18 +2,14 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '../api/generated'
+import { ok } from '../test/api.ts'
 import { renderApp } from '../test/render.tsx'
 
 vi.mock('../api/generated')
 
 describe('главная страница', () => {
   beforeEach(() => {
-    vi.mocked(api).listEventTypes.mockResolvedValue({
-      data: [],
-      error: undefined,
-      request: new Request('http://localhost'),
-      response: new Response(),
-    })
+    vi.mocked(api).listEventTypes.mockResolvedValue(ok([]))
   })
 
   it('рассказывает про сервис и шаги записи', () => {

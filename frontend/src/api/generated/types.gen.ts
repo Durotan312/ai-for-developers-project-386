@@ -5,6 +5,28 @@ export type ClientOptions = {
 };
 
 /**
+ * Единый формат ошибки API.
+ */
+export type ApiError = {
+    code: ErrorCode;
+    /**
+     * Текст для человека на русском.
+     */
+    message: string;
+    /**
+     * Ошибки по полям запроса: имя поля и текст ошибки.
+     */
+    fields?: {
+        [key: string]: string;
+    };
+};
+
+/**
+ * Машинный код ошибки.
+ */
+export type ErrorCode = 'validation_error' | 'event_type_exists' | 'event_type_not_found';
+
+/**
  * Тип встречи: вид звонка, который предлагает владелец.
  */
 export type EventType = {
@@ -35,3 +57,59 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+    body: EventType;
+    path?: never;
+    query?: never;
+    url: '/api/event-types';
+};
+
+export type CreateEventTypeErrors = {
+    /**
+     * Данные запроса не прошли проверку.
+     */
+    400: ApiError;
+    /**
+     * Тип встречи с таким идентификатором уже есть.
+     */
+    409: ApiError;
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
+
+export type GetEventTypeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/event-types/{id}';
+};
+
+export type GetEventTypeErrors = {
+    /**
+     * Типа встречи с таким идентификатором нет.
+     */
+    404: ApiError;
+};
+
+export type GetEventTypeError = GetEventTypeErrors[keyof GetEventTypeErrors];
+
+export type GetEventTypeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: EventType;
+};
+
+export type GetEventTypeResponse = GetEventTypeResponses[keyof GetEventTypeResponses];

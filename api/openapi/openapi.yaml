@@ -21,8 +21,88 @@ paths:
                   $ref: '#/components/schemas/EventType'
       tags:
         - Типы встреч
+    post:
+      operationId: createEventType
+      description: Владелец создаёт тип встречи.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: Данные запроса не прошли проверку.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Тип встречи с таким идентификатором уже есть.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      tags:
+        - Типы встреч
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventType'
+  /api/event-types/{id}:
+    get:
+      operationId: getEventType
+      description: Один тип встречи.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '404':
+          description: Типа встречи с таким идентификатором нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      tags:
+        - Типы встреч
 components:
   schemas:
+    ApiError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: Текст для человека на русском.
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Ошибки по полям запроса: имя поля и текст ошибки.'
+      description: Единый формат ошибки API.
+    ErrorCode:
+      type: string
+      enum:
+        - validation_error
+        - event_type_exists
+        - event_type_not_found
+      description: Машинный код ошибки.
     EventType:
       type: object
       required:
