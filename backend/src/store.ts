@@ -45,6 +45,13 @@ export class MemoryStore {
     return true
   }
 
+  /** Записи, которые ещё не закончились, по возрастанию времени начала. */
+  listUpcomingBookings(now: Date): Booking[] {
+    return this.bookings
+      .filter((booking) => booking.endAt.getTime() > now.getTime())
+      .toSorted((a, b) => a.startAt.getTime() - b.startAt.getTime())
+  }
+
   /** Свободен ли интервал: не пересекается ни с одной записью любого типа встречи. */
   isFree(interval: Interval): boolean {
     return !this.bookings.some((booking) => overlaps(booking, interval))

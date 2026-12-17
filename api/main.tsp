@@ -159,6 +159,11 @@ interface EventTypes {
 @route("/api/bookings")
 @tag("Записи")
 interface Bookings {
+  @doc("Предстоящие записи всех типов встреч для владельца, по возрастанию времени начала.")
+  @operationId("listBookings")
+  @get
+  list(): Booking[];
+
   @doc("Гость создаёт запись на свободный слот.")
   @operationId("createBooking")
   @post

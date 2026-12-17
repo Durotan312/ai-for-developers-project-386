@@ -1,10 +1,15 @@
 import type { FastifyInstance } from 'fastify'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { expectMatchesContract } from './contract.js'
 import { consultationType, introType, setupApps } from './helpers.js'
 
 const createApp = setupApps()
-const now = () => new Date('2026-12-17T07:00:00+05:00')
+let currentTime = '2026-12-17T07:00:00+05:00'
+const now = () => new Date(currentTime)
+
+beforeEach(() => {
+  currentTime = '2026-12-17T07:00:00+05:00'
+})
 
 /** Момент по времени владельца (UTC+05:00) в формате API. */
 function almaty(date: string, time: string): string {
@@ -185,5 +190,43 @@ describe('занятое время в списке слотов', () => {
     expect(consultationStarts).not.toContain(almaty('2026-12-17', '09:30'))
     expect(consultationStarts).not.toContain(almaty('2026-12-17', '10:30'))
     expect(consultationStarts).toContain(almaty('2026-12-17', '11:00'))
+  })
+})
+
+describe('GET /api/bookings', () => {
+  it('возвращает пустой список, пока записей нет', async () => {
+    const app = await createAppWithTypes()
+
+    const response = await app.inject({ method: 'GET', url: '/api/bookings' })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual([])
+    expectMatchesContract('get', '/api/bookings', 200, response.json())
+  })
+
+  it('возвращает записи всех типов по возрастанию времени начала', async () => {
+    const app = await createAppWithTypes()
+    await book(app, 'consultation', almaty('2026-12-18', '15:00'), 'Данияр')
+    await book(app, 'intro', almaty('2026-12-17', '10:00'), 'Айгерим')
+    await book(app, 'intro', almaty('2026-12-18', '09:00'), 'Сауле')
+
+    const response = await app.inject({ method: 'GET', url: '/api/bookings' })
+    const bookings = response.json() as { guestName: string; eventTypeTitle: string; startAt: string }[]
+
+    expect(response.statusCode).toBe(200)
+    expectMatchesContract('get', '/api/bookings', 200, bookings)
+    expect(bookings.map((booking) => booking.guestName)).toEqual(['Айгерим', 'Сауле', 'Данияр'])
+    expect(bookings.map((booking) => booking.eventTypeTitle)).toEqual(['Знакомство', 'Знакомство', 'Консультация'])
+  })
+
+  it('не возвращает закончившиеся записи, но показывает ту, что идёт сейчас', async () => {
+    const app = await createAppWithTypes()
+    await book(app, 'intro', almaty('2026-12-17', '10:00'), 'Айгерим')
+    await book(app, 'consultation', almaty('2026-12-17', '11:00'), 'Данияр')
+
+    currentTime = '2026-12-17T11:30:00+05:00'
+    const response = await app.inject({ method: 'GET', url: '/api/bookings' })
+
+    expect((response.json() as { guestName: string }[]).map((booking) => booking.guestName)).toEqual(['Данияр'])
   })
 })

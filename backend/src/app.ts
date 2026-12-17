@@ -60,6 +60,8 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     return listWindowSlots(eventType.durationMinutes, now()).filter((slot) => store.isFree(slot))
   })
 
+  app.get('/api/bookings', async () => store.listUpcomingBookings(now()))
+
   app.post('/api/bookings', async (request, reply) => {
     const input = parseBookingInput(request.body)
     const eventType = requireEventType(store, input.eventTypeId)
