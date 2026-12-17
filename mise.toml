@@ -17,6 +17,10 @@ run = "npm run dev:frontend"
 description = "Собрать бекенд и фронтенд"
 run = "npm run build"
 
+[tasks.generate]
+description = "Сгенерировать OpenAPI из TypeSpec и клиентский SDK из OpenAPI"
+run = "npm run generate"
+
 [tasks.lint]
 description = "Линтер (oxlint)"
 run = "npm run lint"
@@ -30,5 +34,5 @@ description = "Тесты (Vitest)"
 run = "npm run test"
 
 [tasks.check]
-description = "Все проверки: линтер, типы, тесты"
+description = "Все проверки: генерация без расхождений, линтер, типы, тесты"
 run = "npm run check"

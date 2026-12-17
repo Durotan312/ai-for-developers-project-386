@@ -1,9 +1,21 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '../api/generated'
 import { renderApp } from '../test/render.tsx'
 
+vi.mock('../api/generated')
+
 describe('главная страница', () => {
+  beforeEach(() => {
+    vi.mocked(api).listEventTypes.mockResolvedValue({
+      data: [],
+      error: undefined,
+      request: new Request('http://localhost'),
+      response: new Response(),
+    })
+  })
+
   it('рассказывает про сервис и шаги записи', () => {
     renderApp('/')
 
@@ -21,7 +33,7 @@ describe('главная страница', () => {
 
     await user.click(link)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Страница записи' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Выберите тип встречи' })).toBeInTheDocument()
   })
 
   it('со страницы записи можно вернуться на главную', async () => {
@@ -30,6 +42,6 @@ describe('главная страница', () => {
 
     await user.click(screen.getByRole('link', { name: 'Вернуться на главную' }))
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Запись на звонок' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Как записаться' })).toBeInTheDocument()
   })
 })
