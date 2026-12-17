@@ -26,3 +26,19 @@
 - Сообщения коммитов по Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`.
 - Не менять `.github/workflows/hexlet-check.yml`: это проверка Хекслета.
 - Все пути API начинаются с `/api`.
+
+## Agent skills
+
+Скиллы набора mattpocock/skills лежат в `.claude/skills/`.
+
+### Issue tracker
+
+Задачи, спецификации и тикеты ведутся в GitHub Issues этого репозитория через `gh`. См. `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Пять стандартных меток: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. См. `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Один контекст: словарь в `GLOSSARY.md`, решения в `docs/adr/`. См. `docs/agents/domain.md`.
