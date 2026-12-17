@@ -42,6 +42,14 @@ export type EventType = {
     durationMinutes: number;
 };
 
+/**
+ * Слот: интервал времени, на который гость может записаться. Время в UTC.
+ */
+export type Slot = {
+    startAt: string;
+    endAt: string;
+};
+
 export type ListEventTypesData = {
     body?: never;
     path?: never;
@@ -113,3 +121,30 @@ export type GetEventTypeResponses = {
 };
 
 export type GetEventTypeResponse = GetEventTypeResponses[keyof GetEventTypeResponses];
+
+export type ListSlotsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/event-types/{id}/slots';
+};
+
+export type ListSlotsErrors = {
+    /**
+     * Типа встречи с таким идентификатором нет.
+     */
+    404: ApiError;
+};
+
+export type ListSlotsError = ListSlotsErrors[keyof ListSlotsErrors];
+
+export type ListSlotsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Slot>;
+};
+
+export type ListSlotsResponse = ListSlotsResponses[keyof ListSlotsResponses];

@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify'
+import { listWindowSlots } from './domain/time.js'
 import { ApiError, validationError } from './errors.js'
 import { defaultEventTypes, MemoryStore } from './store.js'
 import { parseEventType } from './validation.js'
@@ -7,11 +8,14 @@ export interface AppOptions {
   /** Создавать типы встреч по умолчанию. В тестах хранилище пустое. */
   seed?: boolean
   store?: MemoryStore
+  /** Текущее время. Тесты подставляют своё, чтобы окно записи не зависело от системных часов. */
+  now?: () => Date
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test' })
   const store = options.store ?? new MemoryStore(options.seed ? defaultEventTypes : [])
+  const now = options.now ?? (() => new Date())
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof ApiError) {
@@ -46,6 +50,12 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
 
   app.get<{ Params: { id: string } }>('/api/event-types/:id', async (request) => {
     return requireEventType(store, request.params.id)
+  })
+
+  app.get<{ Params: { id: string } }>('/api/event-types/:id/slots', async (request) => {
+    const eventType = requireEventType(store, request.params.id)
+
+    return listWindowSlots(eventType.durationMinutes, now())
   })
 
   return app

@@ -77,6 +77,33 @@ paths:
                 $ref: '#/components/schemas/ApiError'
       tags:
         - Типы встреч
+  /api/event-types/{id}/slots:
+    get:
+      operationId: listSlots
+      description: Свободные слоты типа встречи в окне записи, по возрастанию времени начала.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '404':
+          description: Типа встречи с таким идентификатором нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      tags:
+        - Типы встреч
 components:
   schemas:
     ApiError:
@@ -129,3 +156,16 @@ components:
           maximum: 240
           description: 'Длительность в минутах: от 15 до 240, кратна 15.'
       description: 'Тип встречи: вид звонка, который предлагает владелец.'
+    Slot:
+      type: object
+      required:
+        - startAt
+        - endAt
+      properties:
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+      description: 'Слот: интервал времени, на который гость может записаться. Время в UTC.'

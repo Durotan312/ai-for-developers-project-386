@@ -1,4 +1,4 @@
-import { Anchor, Container, Stack, Title } from '@mantine/core'
+import { Anchor, Button, Container, Stack, Title } from '@mantine/core'
 import { Link } from 'react-router'
 import { EventTypesSection } from '../components/EventTypesSection.tsx'
 import { useEventTypes } from '../lib/useEventTypes.ts'
@@ -14,7 +14,15 @@ export function BookingPage() {
           Выберите тип встречи
         </Title>
 
-        <EventTypesSection state={state} emptyText="Владелец пока не добавил ни одного типа встречи." />
+        <EventTypesSection
+          state={state}
+          emptyText="Владелец пока не добавил ни одного типа встречи."
+          renderAction={(eventType) => (
+            <Button component={Link} to={`/book/${eventType.id}`} aria-label={`Выбрать: ${eventType.title}`}>
+              Выбрать
+            </Button>
+          )}
+        />
 
         <Anchor component={Link} to="/">
           Вернуться на главную

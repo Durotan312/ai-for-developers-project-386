@@ -28,6 +28,12 @@ model EventType {
   durationMinutes: int32;
 }
 
+@doc("Слот: интервал времени, на который гость может записаться. Время в UTC.")
+model Slot {
+  startAt: utcDateTime;
+  endAt: utcDateTime;
+}
+
 @doc("Машинный код ошибки.")
 enum ErrorCode {
   validation_error,
@@ -88,4 +94,10 @@ interface EventTypes {
   @get
   @route("{id}")
   read(@path id: string): EventType | EventTypeNotFound;
+
+  @doc("Свободные слоты типа встречи в окне записи, по возрастанию времени начала.")
+  @operationId("listSlots")
+  @get
+  @route("{id}/slots")
+  slots(@path id: string): Slot[] | EventTypeNotFound;
 }
